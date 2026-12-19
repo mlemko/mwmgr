@@ -75,7 +75,7 @@ impl SteamWebInstance {
         }
     }
 
-    async fn get_workshop_item(&self, id: WorkshopID) -> Result<reqwest::Response, reqwest::Error> {
+    async fn get_workshop_item(&self, id: &WorkshopID) -> Result<reqwest::Response, reqwest::Error> {
 
         let res = self
             .client
@@ -87,6 +87,25 @@ impl SteamWebInstance {
 
         res
     }
+
+    async fn get_workshop_items(&self, ids: &[WorkshopID]) -> Result<reqwest::Response, reqwest::Error> {
+
+        let mut body = format!("itemcount={}", ids.len());
+        for (i, id) in ids.iter().enumerate() {
+            body += &format!("&publishedfileids%5B{}%5D={}", i, id.fileid);
+        }
+
+        let res = self
+            .client
+            .post("https://api.steampowered.com/ISteamRemoteStorage/GetPublishedFileDetails/v1/")
+            .header("Content-Type", "application/x-www-form-urlencoded")
+            .body(body) // i don't know why i can't just use form() but it returns a 400
+            .send()
+            .await;
+
+        res
+    }
+
 }
 
 #[tokio::test]
@@ -95,8 +114,8 @@ async fn workshop_item_network_grab() {
 
     // this is an item for CS2
     // TODO: see if this is okay? find a good replacement for testing webapi
-    let workshop_item = WorkshopID { fileid: 3844430277 };
-    let res = steam_web_handler.get_workshop_item(workshop_item).await;
+    let workshop_item = 3844430277.into();
+    let res = steam_web_handler.get_workshop_item(&workshop_item).await;
 
     assert!(res.is_ok());
     let reswrap = res.unwrap();
@@ -106,10 +125,32 @@ async fn workshop_item_network_grab() {
     let body: serde_json::Value = serde_json::from_str(&reswrap.text().await.unwrap()).unwrap();
     println!("{:#?}", body);
 
-    let file_details = PublishedFileDetails::from_value(body);
-    
-    assert!(file_details.is_some());
+    let file_details = PublishedFileDetails::from_value(body).unwrap();
 
+    // TODO: test to make sure its getting the expected data, idk how tho.
     println!("{:#?}", file_details);
 
+}
+
+#[tokio::test]
+async fn workshop_items_network_grab() {
+    let steam_web_handler = SteamWebInstance::new();
+
+    // also CS2 items
+    // TODO: see if this is okay? find a good replacement for testing webapi
+    let workshop_items = [3844430277.into(), 3822716730.into(), 3070284069.into()];
+    let res = steam_web_handler.get_workshop_items(&workshop_items).await;
+
+    assert!(res.is_ok());
+    let reswrap = res.unwrap();
+    
+    println!("{:#?}",reswrap);
+
+    let body: serde_json::Value = serde_json::from_str(&reswrap.text().await.unwrap()).unwrap();
+    println!("{:#?}", body);
+
+    let file_details = PublishedFileDetails::from_value(body).unwrap();
+
+    // TODO: test to make sure its getting the expected data, idk how tho.
+    println!("{:#?}", file_details);
 }
