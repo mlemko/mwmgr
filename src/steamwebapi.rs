@@ -15,6 +15,12 @@ impl From<u64> for WorkshopID {
     }
 }
 
+impl From<WorkshopID> for u64 {
+    fn from(value: WorkshopID) -> Self {
+        value.file_id
+    }
+}
+
 struct SteamWebInstance {
     client: reqwest::Client,
 }
