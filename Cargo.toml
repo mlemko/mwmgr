@@ -4,8 +4,8 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-iced = "0.14.0"
-reqwest = { version = "0.13.5", features = ["form"] }
-serde = "1.0.230"
-serde_json = "1.0.157"
+iced = "0"
+reqwest = { version = "0", features = ["form"] }
+serde = "1"
+serde_json = "1"
 tokio = { version = "1", features = ["full"] }
