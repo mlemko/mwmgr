@@ -1,1 +1,11 @@
 /target
+
+# steamcmd files
+steamcmd
+steamcmd.sh
+linux32/*
+linux64/*
+package/*
+public/*
+siteserverui/*
+steamcmd_temp/*
