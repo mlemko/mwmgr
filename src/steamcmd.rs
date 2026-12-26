@@ -61,7 +61,7 @@ impl SteamCMDCommandBuilder {
 
                 },
                 windows => {
-                    let mut cmd = process::Command::new(DEFAULT_STEAMCMD_PATH_UNIX);
+                    let mut cmd = process::Command::new(DEFAULT_STEAMCMD_PATH_WIN);
             }
         }
         for command in self.commands {
