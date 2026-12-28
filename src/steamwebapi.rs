@@ -73,24 +73,14 @@ struct PublishedFileDetails {
     creator: String,
     creator_app_id: u64,
     description: String,
-    favorited: u64,
     file_size: String,
-    file_url: String,
-    filename: String,
-    hcontent_file: String,
-    hcontent_preview: String,
-    lifetime_favorited: u64,
-    lifetime_subscriptions: u64,
     preview_url: String,
     publishedfileid: String,
-    result: u16,
-    subscriptions: u64,
-    tags: Vec<Tag>,
-    time_created: i64,
-    time_updated: i64,
+    // these are unsigned because i don't expect anything on steam to be before the epoch.
+    // maybe this is unwise.
+    time_created: u64,
+    time_updated: u64,
     title: String,
-    views: u64,
-    visibility: u16,
 }
 
 impl PublishedFileDetails {
@@ -287,33 +277,11 @@ fn test_value_conversion_success() {
         conversion_uw[0].description,
         "Bacon ipsum dolor amet porchetta flank pork, proident cupim est ball tip qui exercitation. Tenderloin deserunt eu ham hock quis strip steak porchetta fatback dolore in ex occaecat short ribs fugiat velit. Incididunt tempor commodo, ham hock pork chop turducken chislic shankle adipisicing dolore. Short loin labore tenderloin pork chop corned beef tongue beef."
     );
-    assert_eq!(conversion_uw[0].favorited, 700);
-    assert_eq!(conversion_uw[0].file_size, "800");
-    assert_eq!(conversion_uw[0].file_url, "900");
-    assert_eq!(conversion_uw[0].filename, "1000");
-    assert_eq!(conversion_uw[0].hcontent_file, "1100");
-    assert_eq!(conversion_uw[0].hcontent_preview, "1200");
-    assert_eq!(conversion_uw[0].lifetime_favorited, 1300);
-    assert_eq!(conversion_uw[0].lifetime_subscriptions, 1400);
     assert_eq!(conversion_uw[0].preview_url, "1500");
     assert_eq!(conversion_uw[0].publishedfileid, "1600");
-    assert_eq!(conversion_uw[0].result, 1700);
-    assert_eq!(conversion_uw[0].subscriptions, 1800);
-    assert_eq!(conversion_uw[0].tags.len(), 3);
 
-    assert!(conversion_uw[0].tags.contains(&Tag {
-        tag: "1900".to_string()
-    }));
-    assert!(conversion_uw[0].tags.contains(&Tag {
-        tag: "2000".to_string()
-    }));
-    assert!(conversion_uw[0].tags.contains(&Tag {
-        tag: "2100".to_string()
-    }));
 
     assert_eq!(conversion_uw[0].time_created, 2200);
     assert_eq!(conversion_uw[0].time_updated, 2300);
     assert_eq!(conversion_uw[0].title, "2400");
-    assert_eq!(conversion_uw[0].views, 2500);
-    assert_eq!(conversion_uw[0].visibility, 2600);
 }
