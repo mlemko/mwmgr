@@ -1,4 +1,3 @@
-use std::os::unix::process::CommandExt;
 /**
  * Handler for interfacing with the SteamCMD program.
  *
@@ -7,8 +6,6 @@ use std::os::unix::process::CommandExt;
 use std::path;
 use std::process;
 use std::sync::LazyLock;
-
-use iced::wgpu::naga::proc;
 
 const DEFAULT_WORKSHOP_DOWNLOAD_PATH: LazyLock<&path::Path> =
     LazyLock::new(|| path::Path::new("./steamcmd_temp"));
@@ -54,7 +51,6 @@ impl SteamCMDCommandBuilder {
     }
 
     fn build(self) -> process::Command {
-        let mut cmd: process::Command;
         cfg_select! {
                 unix => {
                     let mut cmd = process::Command::new(DEFAULT_STEAMCMD_PATH_UNIX);
