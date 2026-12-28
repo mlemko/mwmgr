@@ -4,8 +4,8 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-iced = "0"
-reqwest = { version = "0", features = ["form"] }
-serde = "1"
-serde_json = "1"
-tokio = { version = "1", features = ["full"] }
+iced = "0" #mit
+reqwest = { version = "0", features = ["form"] } #mit/apache2
+serde = { version = "1", features = ["derive"] } #mit/apache2
+serde_json = "1" #mit/apache2
+tokio = { version = "1", features = ["full"] } #mit
