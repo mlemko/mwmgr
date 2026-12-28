@@ -1,36 +1,71 @@
 use reqwest;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{self, json};
 use tokio;
 
 // Library containing all the functions related to dealing with the Steamworks Web API.
 // (This is where all the POST request stuff lives)
-struct WorkshopID {
-    file_id: u64,
-}
-
-impl From<u64> for WorkshopID {
-    fn from(value: u64) -> Self {
-        WorkshopID { file_id: value }
-    }
-}
-
-impl From<WorkshopID> for u64 {
-    fn from(value: WorkshopID) -> Self {
-        value.file_id
-    }
-}
 
 struct SteamWebInstance {
     client: reqwest::Client,
 }
 
-#[derive(Deserialize, Debug, PartialEq)]
+impl SteamWebInstance {
+    fn new() -> SteamWebInstance {
+        // default for now.
+        SteamWebInstance {
+            client: reqwest::Client::new(),
+        }
+    }
+
+    async fn get_workshop_item(&self, id: u64) -> Result<reqwest::Response, reqwest::Error> {
+        let res = self
+            .client
+            .post("https://api.steampowered.com/ISteamRemoteStorage/GetPublishedFileDetails/v1/")
+            .header("Content-Type", "application/x-www-form-urlencoded")
+            .body(format!("itemcount=1&publishedfileids%5B0%5D={}", id)) // i don't know why i can't just use form() but it returns a 400
+            .send()
+            .await;
+
+        res
+    }
+
+    async fn get_workshop_items(&self, ids: &[u64]) -> Result<reqwest::Response, reqwest::Error> {
+        let mut body = format!("itemcount={}", ids.len());
+        for (i, id) in ids.iter().enumerate() {
+            body += &format!("&publishedfileids%5B{}%5D={}", i, id);
+        }
+
+        let res = self
+            .client
+            .post("https://api.steampowered.com/ISteamRemoteStorage/GetPublishedFileDetails/v1/")
+            .header("Content-Type", "application/x-www-form-urlencoded")
+            .body(body) // i don't know why i can't just use form() but it returns a 400
+            .send()
+            .await;
+
+        res
+    }
+
+    async fn get_app_detail(&self, id: u64) -> Result<reqwest::Response, reqwest::Error> {
+        let res = self
+            .client
+            .get(format!(
+                "https://store.steampowered.com/api/appdetails?appids={}",
+                id
+            ))
+            .send()
+            .await;
+        res
+    }
+}
+
+#[derive(Serialize, Deserialize, Debug, PartialEq)]
 struct Tag {
     tag: String,
 }
 
-#[derive(Deserialize, Debug)]
+#[derive(Serialize, Deserialize, Debug)]
 struct PublishedFileDetails {
     ban_reason: String,
     banned: u64,
@@ -70,47 +105,53 @@ impl PublishedFileDetails {
     }
 }
 
-impl SteamWebInstance {
-    fn new() -> SteamWebInstance {
-        // default for now.
-        SteamWebInstance {
-            client: reqwest::Client::new(),
+#[derive(Serialize, Deserialize, Debug)]
+struct AppItemDetails {
+    name: String,
+    steam_appid: u64,
+    header_image: String,
+}
+
+impl AppItemDetails {
+    fn from_value(v: &serde_json::Value, app_id: u64) -> Option<AppItemDetails> {
+        match v.get(app_id.to_string()) {
+            Some(data) => {
+                match data.get("data") {
+                    Some(res) => {
+                        if res["name"].is_string()
+                            && res["steam_appid"].is_number()
+                            && res["header_image"].is_string()
+                        {
+                            serde_json::from_value(res.clone()).unwrap_or(None)
+                        } else {
+                            None
+                        }
+                    }
+                    None => None,
+                }
+            }
+            None => None,
         }
     }
+}
 
-    async fn get_workshop_item(&self, id: &WorkshopID) -> Result<reqwest::Response, reqwest::Error> {
+#[tokio::test]
+async fn test_store_app_network_grab() {
+    let steam_web_handler = SteamWebInstance::new();
+    let app_id = 730;
 
-        let res = self
-            .client
-            .post("https://api.steampowered.com/ISteamRemoteStorage/GetPublishedFileDetails/v1/")
-            .header("Content-Type", "application/x-www-form-urlencoded")
-            .body(format!(
-                "itemcount=1&publishedfileids%5B0%5D={}",
-                id.file_id
-            )) // i don't know why i can't just use form() but it returns a 400
-            .send()
-            .await;
+    let res = steam_web_handler.get_app_detail(app_id).await;
+    assert!(res.is_ok());
+    let reswrap = res.unwrap();
 
-        res
-    }
+    println!("{:#?}", reswrap);
 
-    async fn get_workshop_items(&self, ids: &[WorkshopID]) -> Result<reqwest::Response, reqwest::Error> {
+    let body: serde_json::Value = serde_json::from_str(&reswrap.text().await.unwrap()).unwrap();
+    println!("{:#?}", body);
 
-        let mut body = format!("itemcount={}", ids.len());
-        for (i, id) in ids.iter().enumerate() {
-            body += &format!("&publishedfileids%5B{}%5D={}", i, id.file_id);
-        }
+    let thing = AppItemDetails::from_value(&body, app_id);
 
-        let res = self
-            .client
-            .post("https://api.steampowered.com/ISteamRemoteStorage/GetPublishedFileDetails/v1/")
-            .header("Content-Type", "application/x-www-form-urlencoded")
-            .body(body) // i don't know why i can't just use form() but it returns a 400
-            .send()
-            .await;
-
-        res
-    }
+    println!("{:#?}", thing);
 }
 
 /// Test a live API call for a single file detail, and check that the response fits our structs.
@@ -120,8 +161,8 @@ async fn test_workshop_item_network_grab() {
 
     // this is an item for CS2
     // TODO: see if this is okay? find a good replacement for testing webapi
-    let workshop_item = 3844430277.into();
-    let res = steam_web_handler.get_workshop_item(&workshop_item).await;
+    let workshop_item = 3844430277;
+    let res = steam_web_handler.get_workshop_item(workshop_item).await;
 
     assert!(res.is_ok());
     let reswrap = res.unwrap();
@@ -144,7 +185,7 @@ async fn test_workshop_items_network_grab() {
 
     // also CS2 items
     // TODO: see if this is okay? find a good replacement for testing webapi
-    let workshop_items = [3844430277.into(), 3822716730.into(), 3070284069.into()];
+    let workshop_items = [3844430277, 3822716730, 3070284069];
     let res = steam_web_handler.get_workshop_items(&workshop_items).await;
 
     assert!(res.is_ok());
